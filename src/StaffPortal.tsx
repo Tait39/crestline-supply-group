@@ -4,6 +4,7 @@ import { ArrowLeft, Building2, KeyRound, LogOut, ShieldCheck } from 'lucide-reac
 import { supabase } from './supabase';
 import SuppliersModule from './SuppliersModule';
 import CustomersModule from './CustomersModule';
+import CommercialOperationsModule from './CommercialOperationsModule';
 
 type StaffRecord = {
   first_name: string;
@@ -142,6 +143,7 @@ export default function StaffPortal() {
             <div className="staff-coming"><ShieldCheck size={19} /><div><strong>Director access verified</strong><p>Your account is authenticated and matched to the active Director staff record. Supplier management is the first operational module.</p></div></div>
             <SuppliersModule />
             <CustomersModule />
+            <CommercialOperationsModule />
             <button className="staff-signout" onClick={handleSignOut}>Sign out <LogOut size={15} /></button>
           </div>
         )}
