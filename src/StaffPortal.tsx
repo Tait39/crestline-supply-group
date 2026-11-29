@@ -27,6 +27,10 @@ export default function StaffPortal() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [recoveryMode, setRecoveryMode] = useState(window.location.pathname === '/staff/reset-password');
+  const [recoverySent, setRecoverySent] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   async function verifyAccess(user: User) {
     if (!supabase) {
@@ -78,7 +82,8 @@ export default function StaffPortal() {
       }
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'PASSWORD_RECOVERY') { setRecoveryMode(true); setMessage(''); }
       if (!active) return;
       setSession(nextSession);
       if (!nextSession) setAccess({ status: 'signed-out' });
@@ -102,6 +107,30 @@ export default function StaffPortal() {
     else setPassword('');
   }
 
+  async function handlePasswordResetRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true); setMessage('');
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/staff/reset-password` });
+    setBusy(false);
+    if (error) setMessage(error.message); else setRecoverySent(true);
+  }
+
+  async function handlePasswordUpdate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    if (newPassword.length < 8) { setMessage('Choose a password with at least 8 characters.'); return; }
+    if (newPassword !== confirmPassword) { setMessage('The passwords do not match.'); return; }
+    setBusy(true); setMessage('');
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setBusy(false);
+    if (error) { setMessage(error.message); return; }
+    setNewPassword(''); setConfirmPassword(''); setRecoveryMode(false);
+    window.history.replaceState({}, document.title, '/staff/login');
+    await supabase.auth.signOut(); setSession(null); setAccess({ status: 'signed-out' });
+    setMessage('Your password has been updated. Sign in with your new password.');
+  }
+
   async function handleSignOut() {
     if (!supabase) return;
     await supabase.auth.signOut();
@@ -114,7 +143,21 @@ export default function StaffPortal() {
       <div className="staff-topbar"><a href="/" className="staff-back"><ArrowLeft size={15} /> Public website</a><span>CRESTLINE · SECURE STAFF ACCESS</span></div>
       <section className="staff-shell">
         <div className="staff-brand"><span className="staff-brand-mark">C</span><div><strong>CRESTLINE</strong><small>SUPPLY GROUP</small></div></div>
-        {access.status === 'loading' ? (
+        {recoveryMode ? (
+          <div className="staff-panel">
+            <div className="staff-icon"><KeyRound size={22} /></div>
+            <p className="staff-eyebrow">SECURE ACCOUNT RECOVERY</p>
+            <h1>Set a new password.</h1>
+            <p className="staff-intro">Choose a new password for your Crestline account.</p>
+            <form className="staff-login-form" onSubmit={handlePasswordUpdate}>
+              <label>New password<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" /></label>
+              <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter it again" /></label>
+              {message && <p className="staff-error" role="alert">{message}</p>}
+              <button className="staff-submit" type="submit" disabled={busy}>{busy ? 'Updating password…' : 'Update password'} <ShieldCheck size={16} /></button>
+            </form>
+            <p className="staff-security-note"><ShieldCheck size={14} /> Password changes are handled by Supabase Authentication.</p>
+          </div>
+        ) : access.status === 'loading' ? (
           <div className="staff-panel staff-message"><div className="staff-spinner" /><h1>Checking secure access</h1><p>Please wait while your account permissions are verified.</p></div>
         ) : access.status === 'signed-out' ? (
           <div className="staff-panel">
@@ -122,12 +165,13 @@ export default function StaffPortal() {
             <p className="staff-eyebrow">DIRECTOR & STAFF PORTAL</p>
             <h1>Welcome back.</h1>
             <p className="staff-intro">Sign in with your authorised Crestline account to access the private company workspace.</p>
-            <form className="staff-login-form" onSubmit={handleLogin}>
+            {recoverySent ? <div className="staff-recovery-confirmation"><strong>Check your email.</strong><p>If an account exists for that address, Supabase will send a secure reset link. Open it to continue.</p><button type="button" className="staff-recovery-link" onClick={() => setRecoverySent(false)}>Back to sign in</button></div> : <form className="staff-login-form" onSubmit={handleLogin}>
               <label>Email address<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" /></label>
               <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" /></label>
               {message && <p className="staff-error" role="alert">{message}</p>}
               <button className="staff-submit" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'} <ShieldCheck size={16} /></button>
-            </form>
+              <button className="staff-recovery-link" type="button" onClick={() => { setMessage(''); setRecoverySent(false); setRecoveryMode(true); }}>Forgot password?</button>
+            </form>}
             <p className="staff-security-note"><ShieldCheck size={14} /> Access is checked against your active Crestline staff record.</p>
           </div>
         ) : access.status === 'denied' ? (
