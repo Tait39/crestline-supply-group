@@ -1,0 +1,148 @@
+import { FormEvent, useEffect, useState } from 'react';
+import type { Session, User } from '@supabase/supabase-js';
+import { ArrowLeft, Building2, KeyRound, LogOut, ShieldCheck } from 'lucide-react';
+import { supabase } from './supabase';
+
+type StaffRecord = {
+  first_name: string;
+  last_name: string;
+  job_title: string;
+  department: string | null;
+  employment_status: string;
+};
+
+type AccessState =
+  | { status: 'loading' }
+  | { status: 'signed-out' }
+  | { status: 'denied'; message: string }
+  | { status: 'director'; user: User; staff: StaffRecord };
+
+export default function StaffPortal() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [access, setAccess] = useState<AccessState>({ status: 'loading' });
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function verifyAccess(user: User) {
+    if (!supabase) {
+      setAccess({ status: 'denied', message: 'The Supabase connection is not configured yet. Please contact the system administrator.' });
+      return;
+    }
+
+    setAccess({ status: 'loading' });
+    const [profileResult, staffResult] = await Promise.all([
+      supabase.from('profiles').select('id, is_active_staff').eq('id', user.id).maybeSingle(),
+      supabase.from('staff').select('first_name, last_name, job_title, department, employment_status').eq('profile_id', user.id).maybeSingle(),
+    ]);
+
+    if (profileResult.error || staffResult.error) {
+      setAccess({ status: 'denied', message: 'We could not verify your staff permissions. Please try again or contact the system administrator.' });
+      return;
+    }
+
+    const profile = profileResult.data;
+    const staff = staffResult.data as StaffRecord | null;
+    if (!profile?.is_active_staff || !staff || staff.employment_status !== 'active') {
+      setAccess({ status: 'denied', message: 'This account does not have an active staff profile. Please contact the Director.' });
+      return;
+    }
+
+    if (staff.job_title.trim().toLowerCase() !== 'director') {
+      setAccess({ status: 'denied', message: 'Your staff account is active, but this Director workspace is restricted to the Director account.' });
+      return;
+    }
+
+    setAccess({ status: 'director', user, staff });
+  }
+
+  useEffect(() => {
+    if (!supabase) {
+      setAccess({ status: 'denied', message: 'The Supabase connection is not configured yet. Please contact the system administrator.' });
+      return;
+    }
+
+    let active = true;
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error || !data.session) {
+        setSession(null);
+        setAccess({ status: 'signed-out' });
+      } else {
+        setSession(data.session);
+        void verifyAccess(data.session.user);
+      }
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return;
+      setSession(nextSession);
+      if (!nextSession) setAccess({ status: 'signed-out' });
+      else void verifyAccess(nextSession.user);
+    });
+
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase) return;
+    setBusy(true);
+    setMessage('');
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    setBusy(false);
+    if (error) setMessage('Sign-in failed. Check your email and password, then try again.');
+    else setPassword('');
+  }
+
+  async function handleSignOut() {
+    if (!supabase) return;
+    await supabase.auth.signOut();
+    setSession(null);
+    setAccess({ status: 'signed-out' });
+  }
+
+  return (
+    <main className="staff-portal">
+      <div className="staff-topbar"><a href="/" className="staff-back"><ArrowLeft size={15} /> Public website</a><span>CRESTLINE · SECURE STAFF ACCESS</span></div>
+      <section className="staff-shell">
+        <div className="staff-brand"><span className="staff-brand-mark">C</span><div><strong>CRESTLINE</strong><small>SUPPLY GROUP</small></div></div>
+        {access.status === 'loading' ? (
+          <div className="staff-panel staff-message"><div className="staff-spinner" /><h1>Checking secure access</h1><p>Please wait while your account permissions are verified.</p></div>
+        ) : access.status === 'signed-out' ? (
+          <div className="staff-panel">
+            <div className="staff-icon"><KeyRound size={22} /></div>
+            <p className="staff-eyebrow">DIRECTOR & STAFF PORTAL</p>
+            <h1>Welcome back.</h1>
+            <p className="staff-intro">Sign in with your authorised Crestline account to access the private company workspace.</p>
+            <form className="staff-login-form" onSubmit={handleLogin}>
+              <label>Email address<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" /></label>
+              <label>Password<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Enter your password" /></label>
+              {message && <p className="staff-error" role="alert">{message}</p>}
+              <button className="staff-submit" type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in securely'} <ShieldCheck size={16} /></button>
+            </form>
+            <p className="staff-security-note"><ShieldCheck size={14} /> Access is checked against your active Crestline staff record.</p>
+          </div>
+        ) : access.status === 'denied' ? (
+          <div className="staff-panel staff-message">
+            <div className="staff-icon"><ShieldCheck size={22} /></div><p className="staff-eyebrow">ACCESS NOT GRANTED</p><h1>We couldn't verify access.</h1><p>{access.message}</p>
+            {session && <button className="staff-submit" onClick={handleSignOut}>Sign out <LogOut size={16} /></button>}
+            {!session && <a className="staff-submit staff-link-button" href="/staff/login">Return to sign in</a>}
+          </div>
+        ) : (
+          <div className="staff-panel staff-dashboard">
+            <div className="staff-dashboard-heading"><div><p className="staff-eyebrow">DIRECTOR WORKSPACE</p><h1>Good to see you, {access.staff.first_name}.</h1><p className="staff-intro">Your secure Crestline workspace is ready.</p></div><div className="staff-icon"><Building2 size={23} /></div></div>
+            <div className="staff-profile"><span className="staff-avatar">{access.staff.first_name.charAt(0)}{access.staff.last_name.charAt(0)}</span><div><strong>{access.staff.first_name} {access.staff.last_name}</strong><span>{access.staff.job_title}{access.staff.department ? ' · ' + access.staff.department : ''}</span><small>{access.user.email}</small></div><span className="staff-active">ACTIVE</span></div>
+            <div className="staff-coming"><ShieldCheck size={19} /><div><strong>Director access verified</strong><p>Your account is authenticated and matched to the active Director staff record. Operational modules will be added here in stages.</p></div></div>
+            <button className="staff-signout" onClick={handleSignOut}>Sign out <LogOut size={15} /></button>
+          </div>
+        )}
+        <p className="staff-footer">Crestline Supply Group · Private company workspace</p>
+      </section>
+    </main>
+  );
+}
