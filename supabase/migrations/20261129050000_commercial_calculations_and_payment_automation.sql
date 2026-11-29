@@ -202,9 +202,10 @@ begin
     where id = old.invoice_id;
   end if;
 
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
 end;
-$$;
+$;
 
 drop trigger if exists customer_payments_sync_invoice on public.customer_payments;
 create trigger customer_payments_sync_invoice
