@@ -1,0 +1,45 @@
+
+/* Crestline private staff portal */
+.staff-portal{min-height:100vh;background:#f3f5f5;color:#20384b;font-family:'DM Sans',sans-serif}
+.staff-topbar{height:58px;padding:0 max(5vw,22px);display:flex;align-items:center;justify-content:space-between;background:#142b40;color:#cbd5dc;font-size:10px;letter-spacing:.12em}
+.staff-back{display:inline-flex;align-items:center;gap:8px;color:#e7edf1;text-decoration:none;font-size:11px;letter-spacing:0}
+.staff-shell{width:min(100% - 36px,520px);margin:54px auto 30px}
+.staff-brand{display:flex;align-items:center;gap:11px;justify-content:center;margin-bottom:30px;color:#20384b}
+.staff-brand-mark{width:39px;height:39px;display:grid;place-items:center;background:#142b40;color:#d1b17c;font:700 25px 'Manrope',sans-serif}
+.staff-brand strong{display:block;font:800 15px 'Manrope',sans-serif;letter-spacing:.13em}
+.staff-brand small{display:block;margin-top:2px;font-size:8px;letter-spacing:.27em}
+.staff-panel{background:#fff;border:1px solid #e2e7e8;padding:38px;box-shadow:0 18px 55px #142b4010}
+.staff-icon{width:46px;height:46px;display:grid;place-items:center;background:#f4f0e8;color:#9c7a48;margin-bottom:22px}
+.staff-eyebrow{font-size:9px;font-weight:700;letter-spacing:.17em;color:#a1814d;margin:0 0 12px}
+.staff-panel h1{font:700 31px/1.16 'Manrope',sans-serif;letter-spacing:-.04em;margin:0 0 12px;color:#20384b}
+.staff-intro,.staff-message>p:not(.staff-eyebrow){font-size:12px;line-height:1.8;color:#71808a;margin:0 0 24px}
+.staff-login-form{display:grid;gap:17px}
+.staff-login-form label{display:grid;gap:8px;font-size:10px;font-weight:700;color:#455663}
+.staff-login-form input{width:100%;height:46px;padding:0 13px;border:1px solid #dce3e5;border-radius:0;background:#fff;color:#20384b;font:12px 'DM Sans',sans-serif;outline:0}
+.staff-login-form input:focus{border-color:#b99a68;box-shadow:0 0 0 3px #c8a66c20}
+.staff-submit{width:100%;min-height:47px;border:0;background:#142b40;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px;font:700 11px 'Manrope',sans-serif;cursor:pointer;margin-top:4px}
+.staff-submit:disabled{opacity:.65;cursor:wait}
+.staff-error{margin:0;color:#a33c36;font-size:11px;line-height:1.6}
+.staff-security-note{display:flex;align-items:center;gap:7px;margin:22px 0 0;color:#84919a;font-size:9px;line-height:1.6}
+.staff-security-note svg{flex-shrink:0;color:#9b7d4e}
+.staff-footer{text-align:center;margin:21px 0 0;color:#8a969d;font-size:9px}
+.staff-message{text-align:left}
+.staff-message .staff-spinner{width:24px;height:24px;border:2px solid #e5e9e9;border-top-color:#a1814d;border-radius:50%;animation:staffSpin .8s linear infinite;margin-bottom:23px}
+@keyframes staffSpin{to{transform:rotate(360deg)}}
+.staff-link-button{text-decoration:none}
+.staff-dashboard{width:min(100%,700px);margin:0 auto}
+.staff-dashboard-heading{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}
+.staff-dashboard-heading .staff-icon{flex-shrink:0}
+.staff-dashboard-heading h1{font-size:28px}
+.staff-profile{display:flex;align-items:center;gap:13px;border:1px solid #e7ebec;padding:15px;margin:25px 0}
+.staff-avatar{width:42px;height:42px;display:grid;place-items:center;background:#e9edf0;color:#34536b;font:700 13px 'Manrope'}
+.staff-profile>div{display:grid;gap:4px;min-width:0}
+.staff-profile strong{font:700 11px 'Manrope';color:#2b4051}
+.staff-profile span:not(.staff-avatar):not(.staff-active),.staff-profile small{font-size:9px;color:#75838c}
+.staff-active{margin-left:auto;color:#477a5b;background:#edf5ef;padding:5px 7px;font-size:8px;font-weight:700;letter-spacing:.08em}
+.staff-coming{display:flex;gap:12px;padding:17px;background:#f6f7f5;color:#8b714a}
+.staff-coming svg{flex-shrink:0}
+.staff-coming strong{font:700 11px 'Manrope';color:#30495c}
+.staff-coming p{font-size:10px;line-height:1.7;color:#72808a;margin:6px 0 0}
+.staff-signout{display:flex;align-items:center;gap:8px;margin:24px 0 0 auto;border:0;background:transparent;color:#647581;font-size:10px;font-weight:700;cursor:pointer}
+@media(max-width:560px){.staff-topbar{height:52px;font-size:8px;padding:0 16px}.staff-shell{margin:35px auto 24px}.staff-panel{padding:27px 21px}.staff-panel h1{font-size:27px}.staff-dashboard-heading h1{font-size:24px}.staff-profile{gap:9px;padding:12px}.staff-profile small{overflow-wrap:anywhere}}
