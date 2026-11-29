@@ -51,6 +51,10 @@ declare
   v_number bigint;
   v_prefix text;
 begin
+  if auth.uid() is null or not public.current_user_is_active_staff() then
+    raise exception 'Active staff authentication is required to generate document numbers';
+  end if;
+
   if p_type not in ('QUOTE','SO','INV','RCPT','PO','DN') then
     raise exception 'Unsupported document type';
   end if;
