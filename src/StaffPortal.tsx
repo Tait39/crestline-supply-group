@@ -3,6 +3,7 @@ import type { Session, User } from '@supabase/supabase-js';
 import { ArrowLeft, Building2, KeyRound, LogOut, ShieldCheck } from 'lucide-react';
 import { supabase } from './supabase';
 import SuppliersModule from './SuppliersModule';
+import CustomersModule from './CustomersModule';
 
 type StaffRecord = {
   first_name: string;
@@ -140,6 +141,7 @@ export default function StaffPortal() {
             <div className="staff-profile"><span className="staff-avatar">{access.staff.first_name.charAt(0)}{access.staff.last_name.charAt(0)}</span><div><strong>{access.staff.first_name} {access.staff.last_name}</strong><span>{access.staff.job_title}{access.staff.department ? ' · ' + access.staff.department : ''}</span><small>{access.user.email}</small></div><span className="staff-active">ACTIVE</span></div>
             <div className="staff-coming"><ShieldCheck size={19} /><div><strong>Director access verified</strong><p>Your account is authenticated and matched to the active Director staff record. Supplier management is the first operational module.</p></div></div>
             <SuppliersModule />
+            <CustomersModule />
             <button className="staff-signout" onClick={handleSignOut}>Sign out <LogOut size={15} /></button>
           </div>
         )}
