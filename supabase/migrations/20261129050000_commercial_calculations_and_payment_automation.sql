@@ -2,6 +2,44 @@
 -- Additive migration. Apply only after the Stage 5 commercial foundation exists.
 -- Totals are recalculated in the database so the UI cannot silently drift.
 
+create or replace function public.recalculate_commercial_parent(
+  p_table text,
+  p_parent_id uuid
+)
+returns void
+language plpgsql
+security invoker
+set search_path = public
+as $$
+declare
+  v_subtotal numeric(14,2);
+  v_tax_total numeric(14,2);
+begin
+  if p_table = 'commercial_quotes' then
+    select coalesce(sum(line_subtotal),0), coalesce(sum(line_tax),0)
+      into v_subtotal, v_tax_total
+      from public.commercial_quote_items where quote_id = p_parent_id;
+    update public.commercial_quotes
+      set subtotal=v_subtotal, tax_total=v_tax_total, total=v_subtotal+v_tax_total
+      where id=p_parent_id;
+  elsif p_table = 'sales_orders' then
+    select coalesce(sum(line_subtotal),0), coalesce(sum(line_tax),0)
+      into v_subtotal, v_tax_total
+      from public.sales_order_items where sales_order_id = p_parent_id;
+    update public.sales_orders
+      set subtotal=v_subtotal, tax_total=v_tax_total, total=v_subtotal+v_tax_total
+      where id=p_parent_id;
+  elsif p_table = 'sales_invoices' then
+    select coalesce(sum(line_subtotal),0), coalesce(sum(line_tax),0)
+      into v_subtotal, v_tax_total
+      from public.sales_invoice_items where invoice_id = p_parent_id;
+    update public.sales_invoices
+      set subtotal=v_subtotal, tax_total=v_tax_total, total=v_subtotal+v_tax_total
+      where id=p_parent_id;
+  end if;
+end;
+$$;
+
 create or replace function public.recalculate_commercial_document_totals()
 returns trigger
 language plpgsql
@@ -9,51 +47,40 @@ security invoker
 set search_path = public
 as $$
 declare
-  v_parent_id uuid;
-  v_subtotal numeric(14,2);
-  v_tax_total numeric(14,2);
+  v_old_parent uuid;
+  v_new_parent uuid;
+  v_parent_table text;
 begin
-  if tg_op = 'DELETE' then
-    v_parent_id := case tg_table_name
+  v_parent_table := case tg_table_name
+    when 'commercial_quote_items' then 'commercial_quotes'
+    when 'sales_order_items' then 'sales_orders'
+    when 'sales_invoice_items' then 'sales_invoices'
+  end;
+
+  if tg_op <> 'INSERT' then
+    v_old_parent := case tg_table_name
       when 'commercial_quote_items' then old.quote_id
       when 'sales_order_items' then old.sales_order_id
       when 'sales_invoice_items' then old.invoice_id
     end;
-  else
-    v_parent_id := case tg_table_name
+  end if;
+  if tg_op <> 'DELETE' then
+    v_new_parent := case tg_table_name
       when 'commercial_quote_items' then new.quote_id
       when 'sales_order_items' then new.sales_order_id
       when 'sales_invoice_items' then new.invoice_id
     end;
   end if;
 
-  if tg_table_name = 'commercial_quote_items' then
-    select coalesce(sum(line_subtotal), 0), coalesce(sum(line_tax), 0)
-      into v_subtotal, v_tax_total
-      from public.commercial_quote_items where quote_id = v_parent_id;
-    update public.commercial_quotes
-      set subtotal = v_subtotal, tax_total = v_tax_total,
-          total = v_subtotal + v_tax_total
-      where id = v_parent_id;
-  elsif tg_table_name = 'sales_order_items' then
-    select coalesce(sum(line_subtotal), 0), coalesce(sum(line_tax), 0)
-      into v_subtotal, v_tax_total
-      from public.sales_order_items where sales_order_id = v_parent_id;
-    update public.sales_orders
-      set subtotal = v_subtotal, tax_total = v_tax_total,
-          total = v_subtotal + v_tax_total
-      where id = v_parent_id;
-  elsif tg_table_name = 'sales_invoice_items' then
-    select coalesce(sum(line_subtotal), 0), coalesce(sum(line_tax), 0)
-      into v_subtotal, v_tax_total
-      from public.sales_invoice_items where invoice_id = v_parent_id;
-    update public.sales_invoices
-      set subtotal = v_subtotal, tax_total = v_tax_total,
-          total = v_subtotal + v_tax_total
-      where id = v_parent_id;
+  if v_old_parent is not null then
+    perform public.recalculate_commercial_parent(v_parent_table, v_old_parent);
+  end if;
+  if v_new_parent is not null and v_new_parent is distinct from v_old_parent then
+    perform public.recalculate_commercial_parent(v_parent_table, v_new_parent);
   end if;
 
-  return coalesce(new, old);
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
 end;
 $$;
 
@@ -71,64 +98,6 @@ drop trigger if exists sales_invoice_items_recalculate_totals on public.sales_in
 create trigger sales_invoice_items_recalculate_totals
 after insert or update or delete on public.sales_invoice_items
 for each row execute function public.recalculate_commercial_document_totals();
-
--- If an item is moved to another parent document, recalculate both documents.
-create or replace function public.recalculate_moved_commercial_document_totals()
-returns trigger
-language plpgsql
-security invoker
-set search_path = public
-as $$
-declare
-  v_old_id uuid;
-  v_new_id uuid;
-  v_subtotal numeric(14,2);
-  v_tax_total numeric(14,2);
-begin
-  if tg_table_name = 'commercial_quote_items' then
-    v_old_id := old.quote_id; v_new_id := new.quote_id;
-  elsif tg_table_name = 'sales_order_items' then
-    v_old_id := old.sales_order_id; v_new_id := new.sales_order_id;
-  else
-    v_old_id := old.invoice_id; v_new_id := new.invoice_id;
-  end if;
-
-  if v_old_id is distinct from v_new_id then
-    if tg_table_name = 'commercial_quote_items' then
-      select coalesce(sum(line_subtotal),0), coalesce(sum(line_tax),0) into v_subtotal,v_tax_total from public.commercial_quote_items where quote_id=v_old_id;
-      update public.commercial_quotes set subtotal=v_subtotal,tax_total=v_tax_total,total=v_subtotal+v_tax_total where id=v_old_id;
-      select coalesce(sum(line_subtotal),0), coalesce(sum(line_tax),0) into v_subtotal,v_tax_total from public.commercial_quote_items where quote_id=v_new_id;
-      update public.commercial_quotes set subtotal=v_subtotal,tax_total=v_tax_total,total=v_subtotal+v_tax_total where id=v_new_id;
-    elsif tg_table_name = 'sales_order_items' then
-      select coalesce(sum(line_subtotal),0), coalesce(sum(line_tax),0) into v_subtotal,v_tax_total from public.sales_order_items where sales_order_id=v_old_id;
-      update public.sales_orders set subtotal=v_subtotal,tax_total=v_tax_total,total=v_subtotal+v_tax_total where id=v_old_id;
-      select coalesce(sum(line_subtotal),0), coalesce(sum(line_tax),0) into v_subtotal,v_tax_total from public.sales_order_items where sales_order_id=v_new_id;
-      update public.sales_orders set subtotal=v_subtotal,tax_total=v_tax_total,total=v_subtotal+v_tax_total where id=v_new_id;
-    else
-      select coalesce(sum(line_subtotal),0), coalesce(sum(line_tax),0) into v_subtotal,v_tax_total from public.sales_invoice_items where invoice_id=v_old_id;
-      update public.sales_invoices set subtotal=v_subtotal,tax_total=v_tax_total,total=v_subtotal+v_tax_total where id=v_old_id;
-      select coalesce(sum(line_subtotal),0), coalesce(sum(line_tax),0) into v_subtotal,v_tax_total from public.sales_invoice_items where invoice_id=v_new_id;
-      update public.sales_invoices set subtotal=v_subtotal,tax_total=v_tax_total,total=v_subtotal+v_tax_total where id=v_new_id;
-    end if;
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists commercial_quote_items_recalculate_moved_totals on public.commercial_quote_items;
-create trigger commercial_quote_items_recalculate_moved_totals
-after update of quote_id on public.commercial_quote_items
-for each row execute function public.recalculate_moved_commercial_document_totals();
-
-drop trigger if exists sales_order_items_recalculate_moved_totals on public.sales_order_items;
-create trigger sales_order_items_recalculate_moved_totals
-after update of sales_order_id on public.sales_order_items
-for each row execute function public.recalculate_moved_commercial_document_totals();
-
-drop trigger if exists sales_invoice_items_recalculate_moved_totals on public.sales_invoice_items;
-create trigger sales_invoice_items_recalculate_moved_totals
-after update of invoice_id on public.sales_invoice_items
-for each row execute function public.recalculate_moved_commercial_document_totals();
 
 -- Validate payment ownership/currency and prevent payments against draft/void invoices
 -- or payments that would exceed the invoice total.
@@ -163,10 +132,15 @@ begin
     raise exception 'The payment currency must match the invoice currency';
   end if;
 
-  select coalesce(sum(amount),0) into v_existing
-  from public.customer_payments
-  where invoice_id = new.invoice_id
-    and (tg_op = 'INSERT' or id <> old.id);
+  if tg_op = 'UPDATE' then
+    select coalesce(sum(amount),0) into v_existing
+    from public.customer_payments
+    where invoice_id = new.invoice_id and id <> old.id;
+  else
+    select coalesce(sum(amount),0) into v_existing
+    from public.customer_payments
+    where invoice_id = new.invoice_id;
+  end if;
 
   if v_existing + new.amount > v_invoice.total then
     raise exception 'This payment would exceed the invoice balance';
