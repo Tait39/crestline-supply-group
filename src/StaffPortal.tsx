@@ -29,6 +29,7 @@ export default function StaffPortal() {
   const [message, setMessage] = useState('');
   const [recoveryMode, setRecoveryMode] = useState(window.location.pathname === '/staff/reset-password');
   const [recoverySent, setRecoverySent] = useState(false);
+  const [recoveryLinkReceived, setRecoveryLinkReceived] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -83,7 +84,7 @@ export default function StaffPortal() {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (event === 'PASSWORD_RECOVERY') { setRecoveryMode(true); setMessage(''); }
+      if (event === 'PASSWORD_RECOVERY') { setRecoveryMode(true); setRecoveryLinkReceived(true); setMessage(''); }
       if (!active) return;
       setSession(nextSession);
       if (!nextSession) setAccess({ status: 'signed-out' });
@@ -148,14 +149,25 @@ export default function StaffPortal() {
             <div className="staff-icon"><KeyRound size={22} /></div>
             <p className="staff-eyebrow">SECURE ACCOUNT RECOVERY</p>
             <h1>Set a new password.</h1>
-            <p className="staff-intro">Choose a new password for your Crestline account.</p>
-            <form className="staff-login-form" onSubmit={handlePasswordUpdate}>
-              <label>New password<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" /></label>
-              <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter it again" /></label>
-              {message && <p className="staff-error" role="alert">{message}</p>}
-              <button className="staff-submit" type="submit" disabled={busy}>{busy ? 'Updating password…' : 'Update password'} <ShieldCheck size={16} /></button>
-            </form>
-            <p className="staff-security-note"><ShieldCheck size={14} /> Password changes are handled by Supabase Authentication.</p>
+            {recoveryLinkReceived ? <>
+              <p className="staff-intro">Choose a new password for your Crestline account.</p>
+              <form className="staff-login-form" onSubmit={handlePasswordUpdate}>
+                <label>New password<input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={e => setNewPassword(e.target.value)} placeholder="At least 8 characters" /></label>
+                <label>Confirm new password<input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} placeholder="Enter it again" /></label>
+                {message && <p className="staff-error" role="alert">{message}</p>}
+                <button className="staff-submit" type="submit" disabled={busy}>{busy ? 'Updating password…' : 'Update password'} <ShieldCheck size={16} /></button>
+              </form>
+            </> : <>
+              <p className="staff-intro">Enter the email address on your Crestline account. We'll send a secure recovery link.</p>
+              <form className="staff-login-form" onSubmit={handlePasswordResetRequest}>
+                <label>Email address<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" /></label>
+                {message && <p className="staff-error" role="alert">{message}</p>}
+                {recoverySent && <p className="staff-security-note">If the account is registered, a recovery email will arrive shortly. Check your inbox and spam folder.</p>}
+                <button className="staff-submit" type="submit" disabled={busy}>{busy ? 'Sending link…' : 'Send recovery link'} <ShieldCheck size={16} /></button>
+                <button className="staff-recovery-link" type="button" onClick={() => { setRecoveryMode(false); setMessage(''); }}>Back to sign in</button>
+              </form>
+            </>}
+            <p className="staff-security-note"><ShieldCheck size={14} /> Password changes are handled securely by Supabase Authentication.</p>
           </div>
         ) : access.status === 'loading' ? (
           <div className="staff-panel staff-message"><div className="staff-spinner" /><h1>Checking secure access</h1><p>Please wait while your account permissions are verified.</p></div>
