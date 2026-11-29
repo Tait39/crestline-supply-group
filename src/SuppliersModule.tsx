@@ -72,8 +72,11 @@ export default function SuppliersModule() {
     const haystack = [supplier.legal_name, supplier.trading_name, supplier.contact_person, supplier.email, supplier.city, supplier.supplier_code]
       .filter(Boolean).join(' ').toLowerCase();
     const matchesSearch = haystack.includes(search.trim().toLowerCase());
-    const matchesFilter = filter === 'all' || (filter === 'active' ? supplier.is_active : !supplier.is_active) ||
-      supplier.verification_status === filter;
+    const matchesFilter = filter === 'all' ||
+      (filter === 'active' && supplier.is_active) ||
+      (filter === 'inactive' && !supplier.is_active) ||
+      (['verified', 'pending', 'unverified', 'rejected'].includes(filter) &&
+        supplier.is_active && supplier.verification_status === filter);
     return matchesSearch && matchesFilter;
   }), [suppliers, search, filter]);
 
