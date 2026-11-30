@@ -61,7 +61,7 @@
 .supplier-search{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:1px solid #dfe5e6;padding:0 11px;height:40px;color:#829099}
 .supplier-search input{border:0;outline:0;min-width:0;width:100%;font:10px 'DM Sans';color:#263f52}
 .supplier-filter{position:relative;display:flex;align-items:center;gap:7px;color:#78858d;font-size:9px}
-.supplier-filter select{appearance:none;border:1px solid #dfe5e6;background:#fff;color:#405566;padding:10px 25px 10px 10px;font:10px 'DM Sans'}
+.supplier-filter select{appearance:none;position:relative;z-index:1;pointer-events:auto;cursor:pointer;touch-action:manipulation;min-height:38px;border:1px solid #dfe5e6;background:#fff;color:#405566;padding:10px 25px 10px 10px;font:10px 'DM Sans'}
 .supplier-filter svg{position:absolute;right:8px;pointer-events:none}
 .supplier-table-wrap{overflow-x:auto;border:1px solid #e8ecec}
 .supplier-table{width:100%;border-collapse:collapse;text-align:left;min-width:650px}
