@@ -276,8 +276,12 @@ security definer
 set search_path = public
 as $$
   select exists (
-    select 1 from public.profiles
-    where id = auth.uid() and is_active = true
+    select 1
+    from public.profiles p
+    join public.staff s on s.profile_id = p.id
+    where p.id = auth.uid()
+      and p.is_active = true
+      and s.employment_status = 'active'
   );
 $$;
 
