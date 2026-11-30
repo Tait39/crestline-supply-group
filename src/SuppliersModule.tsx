@@ -175,7 +175,7 @@ export default function SuppliersModule() {
       </form>}
       <div className="supplier-toolbar">
         <label className="supplier-search"><Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search suppliers, contacts or city" /></label>
-        <label className="supplier-filter"><span>Filter</span><select value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All suppliers</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="verified">Verified</option><option value="pending">Pending review</option><option value="unverified">Unverified</option><option value="rejected">Rejected</option></select></label>
+        <div className="supplier-filter"><label htmlFor="supplier-register-filter">Filter</label><select id="supplier-register-filter" aria-label="Filter suppliers" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All suppliers</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="verified">Verified</option><option value="pending">Pending review</option><option value="unverified">Unverified</option><option value="rejected">Rejected</option></select></div>
       </div>
       {loading ? <div className="supplier-empty"><span className="staff-spinner" />Loading supplier register…</div> :
         visibleSuppliers.length === 0 ? <div className="supplier-empty"><Building2 size={25} /><strong>No suppliers found</strong><span>{suppliers.length === 0 ? 'No supplier records have been added yet.' : 'Try changing your search or filter.'}</span></div> :
