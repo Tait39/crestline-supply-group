@@ -60,9 +60,9 @@
 .supplier-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 13px}
 .supplier-search{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:1px solid #dfe5e6;padding:0 11px;height:40px;color:#829099}
 .supplier-search input{border:0;outline:0;min-width:0;width:100%;font:10px 'DM Sans';color:#263f52}
-.supplier-filter{position:relative;display:flex;align-items:center;gap:7px;color:#78858d;font-size:9px}
-.supplier-filter select{appearance:auto;position:relative;z-index:1;pointer-events:auto;cursor:pointer;touch-action:manipulation;min-height:38px;border:1px solid #dfe5e6;background:#fff;color:#405566;padding:8px 10px;font:10px 'DM Sans'}
-.supplier-filter svg{position:absolute;right:8px;pointer-events:none}
+.supplier-filter{display:flex;align-items:center;gap:7px;color:#78858d;font-size:9px}
+.supplier-filter label{display:block;flex-shrink:0}
+.supplier-filter select{display:block;appearance:auto;position:relative;z-index:1;pointer-events:auto;cursor:pointer;touch-action:manipulation;min-width:160px;min-height:42px;border:1px solid #dfe5e6;background:#fff;color:#405566;padding:9px 11px;font:10px 'DM Sans'}
 .supplier-table-wrap{overflow-x:auto;border:1px solid #e8ecec}
 .supplier-table{width:100%;border-collapse:collapse;text-align:left;min-width:650px}
 .supplier-table th{background:#f6f7f5;color:#77848d;font-size:8px;text-transform:uppercase;letter-spacing:.08em;padding:12px 10px}
