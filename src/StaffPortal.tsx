@@ -125,11 +125,39 @@ export default function StaffPortal() {
 
   async function handlePasswordResetRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!supabase) return;
-    setBusy(true); setMessage('');
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/staff/reset-password` });
-    setBusy(false);
-    if (error) setMessage(error.message); else setRecoverySent(true);
+    setMessage('');
+    setRecoverySent(false);
+
+    if (!supabase) {
+      setMessage('The secure authentication service is not configured. Please contact the system administrator.');
+      return;
+    }
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      setMessage('Enter your registered email address first.');
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+        redirectTo: window.location.origin + '/staff/reset-password',
+      });
+
+      if (error) {
+        setMessage("We couldn't send the recovery request: " + error.message);
+        return;
+      }
+
+      setRecoverySent(true);
+    } catch (error) {
+      setMessage(error instanceof Error
+        ? 'The recovery request could not be completed: ' + error.message
+        : 'The recovery request could not be completed. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handlePasswordUpdate(event: FormEvent<HTMLFormElement>) {
@@ -177,7 +205,7 @@ export default function StaffPortal() {
               <form className="staff-login-form" onSubmit={handlePasswordResetRequest}>
                 <label>Email address<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} placeholder="name@company.com" /></label>
                 {message && <p className="staff-error" role="alert">{message}</p>}
-                {recoverySent && <p className="staff-security-note">If the account is registered, a recovery email will arrive shortly. Check your inbox and spam folder.</p>}
+                {recoverySent && <div className="staff-recovery-confirmation" role="status"><strong>Recovery request submitted.</strong><p>If the account is registered, Supabase accepted the request. Check your inbox and spam folder. If no email arrives, we will investigate delivery.</p></div>}
                 <button className="staff-submit" type="submit" disabled={busy}>{busy ? 'Sending link…' : 'Send recovery link'} <ShieldCheck size={16} /></button>
                 <button className="staff-recovery-link" type="button" onClick={() => { setRecoveryMode(false); setMessage(''); }}>Back to sign in</button>
               </form>
