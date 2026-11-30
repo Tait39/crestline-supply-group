@@ -7,9 +7,9 @@ import CustomersModule from './CustomersModule';
 import CommercialOperationsModule from './CommercialOperationsModule';
 
 type StaffRecord = {
-  first_name: string;
-  last_name: string;
-  job_title: string;
+  first_name: string | null;
+  last_name: string | null;
+  job_title: string | null;
   department: string | null;
   employment_status: string;
 };
@@ -54,6 +54,11 @@ export default function StaffPortal() {
     const staff = staffResult.data as StaffRecord | null;
     if (!profile?.is_active || !staff || staff.employment_status !== 'active') {
       setAccess({ status: 'denied', message: 'This account does not have an active staff profile. Please contact the Director.' });
+      return;
+    }
+
+    if (!staff.first_name?.trim() || !staff.last_name?.trim() || !staff.job_title?.trim()) {
+      setAccess({ status: 'denied', message: 'Your staff profile is incomplete. Please contact the system administrator.' });
       return;
     }
 
