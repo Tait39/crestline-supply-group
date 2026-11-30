@@ -73,18 +73,18 @@ alter table public.suppliers enable row level security;
 drop policy if exists "Active staff can read suppliers" on public.suppliers;
 create policy "Active staff can read suppliers"
 on public.suppliers for select to authenticated
-using (public.current_user_is_active_staff());
+using (public.is_active_staff());
 
 drop policy if exists "Active staff can add suppliers" on public.suppliers;
 create policy "Active staff can add suppliers"
 on public.suppliers for insert to authenticated
-with check (public.current_user_is_active_staff());
+with check (public.is_active_staff());
 
 drop policy if exists "Active staff can update suppliers" on public.suppliers;
 create policy "Active staff can update suppliers"
 on public.suppliers for update to authenticated
-using (public.current_user_is_active_staff())
-with check (public.current_user_is_active_staff());
+using (public.is_active_staff())
+with check (public.is_active_staff());
 
 -- No DELETE policy is granted in this stage. Suppliers should be deactivated,
 -- not permanently removed, preserving the operational audit trail.
