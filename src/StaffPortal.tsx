@@ -84,11 +84,19 @@ export default function StaffPortal() {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (event === 'PASSWORD_RECOVERY') { setRecoveryMode(true); setRecoveryLinkReceived(true); setMessage(''); }
-      if (!active) return;
-      setSession(nextSession);
-      if (!nextSession) setAccess({ status: 'signed-out' });
-      else void verifyAccess(nextSession.user);
+      // Supabase advises keeping this callback synchronous. Defer state changes
+      // and any follow-up Auth/database work until after the callback returns.
+      setTimeout(() => {
+        if (!active) return;
+        if (event === 'PASSWORD_RECOVERY') {
+          setRecoveryMode(true);
+          setRecoveryLinkReceived(true);
+          setMessage('');
+        }
+        setSession(nextSession);
+        if (!nextSession) setAccess({ status: 'signed-out' });
+        else void verifyAccess(nextSession.user);
+      }, 0);
     });
 
     return () => {
