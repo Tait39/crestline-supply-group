@@ -51,17 +51,17 @@ alter table public.customers enable row level security;
 drop policy if exists "Active staff can read customers" on public.customers;
 create policy "Active staff can read customers"
 on public.customers for select to authenticated
-using (public.current_user_is_active_staff());
+using (public.is_active_staff());
 
 drop policy if exists "Active staff can add customers" on public.customers;
 create policy "Active staff can add customers"
 on public.customers for insert to authenticated
-with check (public.current_user_is_active_staff());
+with check (public.is_active_staff());
 
 drop policy if exists "Active staff can update customers" on public.customers;
 create policy "Active staff can update customers"
 on public.customers for update to authenticated
-using (public.current_user_is_active_staff())
-with check (public.current_user_is_active_staff());
+using (public.is_active_staff())
+with check (public.is_active_staff());
 
 -- No DELETE policy: deactivate accounts to preserve the customer history.
