@@ -280,6 +280,7 @@ as $
     where id = auth.uid() and is_active = true
   );
 $;
+$;
 
 -- Enable RLS everywhere. No anonymous access to internal records.
 alter table public.profiles enable row level security;
