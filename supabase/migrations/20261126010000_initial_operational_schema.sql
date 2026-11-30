@@ -274,12 +274,12 @@ language sql
 stable
 security definer
 set search_path = public
-as $
+as $$
   select exists (
     select 1 from public.profiles
     where id = auth.uid() and is_active = true
   );
-$;
+$$;
 
 -- Enable RLS everywhere. No anonymous access to internal records.
 alter table public.profiles enable row level security;
