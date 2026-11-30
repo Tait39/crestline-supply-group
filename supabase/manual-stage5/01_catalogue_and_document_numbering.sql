@@ -51,7 +51,7 @@ declare
   v_number bigint;
   v_prefix text;
 begin
-  if auth.uid() is null or not public.current_user_is_active_staff() then
+  if auth.uid() is null or not public.is_active_staff() then
     raise exception 'Active staff authentication is required to generate document numbers';
   end if;
 
