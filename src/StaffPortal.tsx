@@ -14,11 +14,13 @@ type StaffRecord = {
   employment_status: string;
 };
 
+type VerifiedStaffRecord = StaffRecord & { first_name: string; last_name: string; job_title: string };
+
 type AccessState =
   | { status: 'loading' }
   | { status: 'signed-out' }
   | { status: 'denied'; message: string }
-  | { status: 'director'; user: User; staff: StaffRecord };
+  | { status: 'director'; user: User; staff: VerifiedStaffRecord };
 
 export default function StaffPortal() {
   const [session, setSession] = useState<Session | null>(null);
@@ -67,7 +69,7 @@ export default function StaffPortal() {
       return;
     }
 
-    setAccess({ status: 'director', user, staff });
+    setAccess({ status: 'director', user, staff: staff as VerifiedStaffRecord });
   }
 
   useEffect(() => {
