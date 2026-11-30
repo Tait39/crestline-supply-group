@@ -49,11 +49,11 @@ begin
     'delivery_notes','delivery_note_items'
   ] loop
     execute format('drop policy if exists %I on public.%I', 'Active staff can read ' || t, t);
-    execute format('create policy %I on public.%I for select to authenticated using (public.current_user_is_active_staff())', 'Active staff can read ' || t, t);
+    execute format('create policy %I on public.%I for select to authenticated using (public.is_active_staff())', 'Active staff can read ' || t, t);
     execute format('drop policy if exists %I on public.%I', 'Active staff can add ' || t, t);
-    execute format('create policy %I on public.%I for insert to authenticated with check (public.current_user_is_active_staff())', 'Active staff can add ' || t, t);
+    execute format('create policy %I on public.%I for insert to authenticated with check (public.is_active_staff())', 'Active staff can add ' || t, t);
     execute format('drop policy if exists %I on public.%I', 'Active staff can update ' || t, t);
-    execute format('create policy %I on public.%I for update to authenticated using (public.current_user_is_active_staff()) with check (public.current_user_is_active_staff())', 'Active staff can update ' || t, t);
+    execute format('create policy %I on public.%I for update to authenticated using (public.is_active_staff()) with check (public.is_active_staff())', 'Active staff can update ' || t, t);
   end loop;
 end $$;
 
@@ -61,6 +61,6 @@ end $$;
 drop policy if exists "Active staff can read document counters" on public.document_number_counters;
 create policy "Active staff can read document counters"
 on public.document_number_counters for select to authenticated
-using (public.current_user_is_active_staff());
+using (public.is_active_staff());
 
 -- No DELETE policies: commercial records are retained for audit history.
