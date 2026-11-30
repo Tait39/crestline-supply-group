@@ -43,7 +43,7 @@ export default function StaffPortal() {
 
     setAccess({ status: 'loading' });
     const [profileResult, staffResult] = await Promise.all([
-      supabase.from('profiles').select('id, is_active').eq('id', user.id).maybeSingle(),
+      supabase.from('profiles').select('id, is_active_staff').eq('id', user.id).maybeSingle(),
       supabase.from('staff').select('first_name, last_name, job_title, department, employment_status').eq('profile_id', user.id).maybeSingle(),
     ]);
 
@@ -54,7 +54,7 @@ export default function StaffPortal() {
 
     const profile = profileResult.data;
     const staff = staffResult.data as StaffRecord | null;
-    if (!profile?.is_active || !staff || staff.employment_status !== 'active') {
+    if (!profile?.is_active_staff || !staff || staff.employment_status !== 'active') {
       setAccess({ status: 'denied', message: 'This account does not have an active staff profile. Please contact the Director.' });
       return;
     }
