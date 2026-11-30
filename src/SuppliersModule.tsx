@@ -40,6 +40,7 @@ export default function SuppliersModule() {
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<SupplierForm>(emptyForm);
@@ -175,7 +176,22 @@ export default function SuppliersModule() {
       </form>}
       <div className="supplier-toolbar">
         <label className="supplier-search"><Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search suppliers, contacts or city" /></label>
-        <div className="supplier-filter"><label htmlFor="supplier-register-filter">Filter</label><select id="supplier-register-filter" aria-label="Filter suppliers" value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All suppliers</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="verified">Verified</option><option value="pending">Pending review</option><option value="unverified">Unverified</option><option value="rejected">Rejected</option></select></div>
+        <div className="supplier-filter">
+          <span className="supplier-filter-label">Filter</span>
+          <div className="supplier-filter-control">
+            <button type="button" className="supplier-filter-trigger" aria-haspopup="true" aria-expanded={filterMenuOpen} onClick={() => setFilterMenuOpen(open => !open)}>
+              {({ all: 'All suppliers', active: 'Active', inactive: 'Inactive', verified: 'Verified', pending: 'Pending review', unverified: 'Unverified', rejected: 'Rejected' } as Record<string, string>)[filter]}
+              <span aria-hidden="true">▾</span>
+            </button>
+            {filterMenuOpen && <div className="supplier-filter-menu" role="group" aria-label="Filter suppliers">
+              {([{ value: 'all', label: 'All suppliers' }, { value: 'active', label: 'Active' }, { value: 'inactive', label: 'Inactive' }, { value: 'verified', label: 'Verified' }, { value: 'pending', label: 'Pending review' }, { value: 'unverified', label: 'Unverified' }, { value: 'rejected', label: 'Rejected' }] as const).map(option => (
+                <button key={option.value} type="button" className={filter === option.value ? 'selected' : ''} aria-pressed={filter === option.value} onClick={() => { setFilter(option.value); setFilterMenuOpen(false); }}>
+                  {option.label}
+                </button>
+              ))}
+            </div>}
+          </div>
+        </div>
       </div>
       {loading ? <div className="supplier-empty"><span className="staff-spinner" />Loading supplier register…</div> :
         visibleSuppliers.length === 0 ? <div className="supplier-empty"><Building2 size={25} /><strong>No suppliers found</strong><span>{suppliers.length === 0 ? 'No supplier records have been added yet.' : 'Try changing your search or filter.'}</span></div> :
