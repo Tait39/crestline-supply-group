@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { Building2, Check, ChevronDown, Edit3, Plus, Search, ShieldCheck, X } from 'lucide-react';
+import { Building2, Check, Edit3, Plus, Search, ShieldCheck, X } from 'lucide-react';
 import { supabase } from './supabase';
 
 type Supplier = {
@@ -175,7 +175,7 @@ export default function SuppliersModule() {
       </form>}
       <div className="supplier-toolbar">
         <label className="supplier-search"><Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search suppliers, contacts or city" /></label>
-        <label className="supplier-filter"><span>Filter</span><select value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All suppliers</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="verified">Verified</option><option value="pending">Pending review</option><option value="unverified">Unverified</option><option value="rejected">Rejected</option></select><ChevronDown size={14} /></label>
+        <label className="supplier-filter"><span>Filter</span><select value={filter} onChange={e => setFilter(e.target.value)}><option value="all">All suppliers</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="verified">Verified</option><option value="pending">Pending review</option><option value="unverified">Unverified</option><option value="rejected">Rejected</option></select></label>
       </div>
       {loading ? <div className="supplier-empty"><span className="staff-spinner" />Loading supplier register…</div> :
         visibleSuppliers.length === 0 ? <div className="supplier-empty"><Building2 size={25} /><strong>No suppliers found</strong><span>{suppliers.length === 0 ? 'No supplier records have been added yet.' : 'Try changing your search or filter.'}</span></div> :
